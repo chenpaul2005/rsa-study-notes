@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9f5">
+<title>讀懂 RSA 驗算結果 · 密碼學互動導讀</title>
+<style>
+:root{--page:#faf9f5;--ink:#142f33;--dim:#506568;--teal:#00685f;--deep:#00554f;--mid:#32867c;--mist:#e7f4ee;--sea:#a9d6c7;--gold:#f7c65d;--lightgold:#fff2ce;--rust:#8b4413;--rule:#d1ded8;--white:#fff;--serif:Georgia,"Songti TC","Noto Serif TC","PMingLiU",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;--mono:"SFMono-Regular",Menlo,Consolas,monospace;--nav:68px}
+*{box-sizing:border-box}
+html{background:var(--page);scroll-padding-top:calc(var(--nav) + 18px);-webkit-text-size-adjust:100%}
+body{margin:0;font:1.035rem/1.85 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-break:strict}
+:where(button,input,textarea,select){font:inherit;color:inherit;accent-color:var(--teal);max-width:100%;min-width:0}
+button,summary,select,a,input[type=range]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{background:transparent;border:0;min-height:44px;padding:0;line-height:1.45;font-weight:600;user-select:none}
+button,a,summary{transition:color .14s,background-color .14s,border-color .14s}
+button:active,summary:active{opacity:.72}
+button:disabled{cursor:default;opacity:.55}
+a{color:var(--teal);text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid #ab520d;outline-offset:4px}
+:target{scroll-margin-top:8px}
+[hidden]{display:none!important}
+::selection{background:#ffdf93;color:var(--ink)}
+h1,h2,h3,h4,p,figure,ul,ol,dl,dd{margin:0}
+h1,h2,h3,h4{line-height:1.35;text-wrap:balance}
+h1,h2{font-family:var(--serif);letter-spacing:-.028em;font-weight:800}
+h3{font-size:1.23rem;letter-spacing:-.01em}
+h4{font-size:1.03rem}
+strong{font-weight:680}
+b{font-weight:650}
+sup,sub{font-size:.7em;line-height:0}
+code,.mono{font-family:var(--mono);font-size:.9em;letter-spacing:0}
+var{font-family:Georgia,serif;font-size:1.15em}
+svg{display:block;flex-shrink:0;max-width:100%;height:auto}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(1160px,90%);margin-inline:auto}
+.flex,.row,.topnav,.bar,.tools,.logo,.eyebrow,.btn,.tool,.rangehead,.nextlink{display:flex;align-items:center;gap:10px}
+.row,.bar,.rangehead{justify-content:space-between;flex-wrap:wrap}
+.skip{background:var(--white);padding:8px 16px;position:fixed;left:15px;top:-100px;z-index:30}
+.skip:focus{top:14px}
+.mast{position:sticky;top:0;background:var(--page);border-bottom:1px solid var(--rule);z-index:12;padding-top:env(safe-area-inset-top)}
+.topnav{min-height:var(--nav);justify-content:space-between}
+.logo{text-decoration:none;color:var(--ink);font-weight:750;letter-spacing:.035em;gap:11px}
+.brand{width:37px}
+.logo small{font-size:.86rem;font-weight:540;letter-spacing:.09em;color:var(--dim);border-left:1px solid #b7c7c0;padding-left:15px;margin-left:4px;line-height:1.3}
+.tools{gap:22px}
+.tool{text-decoration:none;font-size:.91rem;font-weight:600;color:var(--ink);min-height:44px;gap:8px}
+.tool .ic{color:var(--teal)}
+kbd{font-family:var(--mono);font-weight:500;border:1px solid #c7d1ca;border-radius:5px;font-size:.8rem;color:var(--dim);padding:1px 6px}
+.ring{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--teal) var(--done,0%),#dce5df 0);display:grid;place-items:center}
+.ring:before{content:"";width:15px;height:15px;border-radius:100%;background:var(--page)}
+#mark{font-family:var(--mono);font-size:.83rem;color:var(--teal)}
+#progress{position:absolute;height:2px;bottom:-1px;left:0;background:var(--teal);width:100%;transform-origin:left;transform:scaleX(0)}
+.mobile{display:none}
+.cover{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;min-height:278px;position:relative;border-bottom:1px solid #9cb7ac}
+.covertext{padding:32px 0 35px}
+.eyebrow,.over,.digit,.railtitle{color:var(--teal);font-weight:680;letter-spacing:.095em;font-size:.84rem}
+.eyebrow:before{content:"";width:31px;height:2px;background:currentColor}
+h1{font-size:clamp(2.15rem,4.42vw,3.9rem);margin:8px 0 12px;line-height:1.28}
+h1 i{font-weight:550;color:var(--teal);letter-spacing:-.045em}
+.cover p{font-size:1.08rem;max-width:32em;color:#425e60;line-height:1.84}
+.art{width:100%;max-width:500px;justify-self:end}
+.layout{display:grid;grid-template-columns:213px minmax(0,1fr);gap:clamp(38px,5.1vw,78px);align-items:start}
+main{min-width:0}
+.rail{position:sticky;top:calc(var(--nav) + 30px);max-height:calc(100dvh - var(--nav) - 44px);overflow:auto;margin-top:42px;padding:4px 5px 10px 0}
+.railtitle{color:var(--dim);margin:0 0 15px 16px;letter-spacing:.15em}
+.toc{display:grid;gap:3px}
+.toc a{display:flex;align-items:center;gap:15px;font-weight:560;padding:9px 12px 9px 16px;color:#40595a;text-decoration:none;border-radius:8px;font-size:.94rem;min-height:45px;line-height:1.55}
+.toc i{font:500 .79rem var(--mono);color:var(--dim)}
+.toc a[aria-current]{background:#deefe8;color:var(--deep);font-weight:700}
+.toc a[aria-current] i{color:var(--teal);font-weight:700}
+.rail .extra{margin:18px 0 0 16px;border-top:1px solid var(--rule);padding-top:12px}
+.extra a{display:flex;align-items:center;gap:9px;min-height:44px;font-size:.9rem;text-decoration:none}
+.lesson{padding:52px 0 57px;border-bottom:1px solid #b9cdc4}
+.lesson:first-child{padding-top:44px}
+.over{display:flex;align-items:center;gap:12px;font-size:.84rem;letter-spacing:.035em;line-height:1.8;flex-wrap:wrap}
+.over span{font:600 .87rem var(--mono);letter-spacing:.04em}
+.over span:after{content:"";display:inline-block;width:32px;height:1px;margin:0 0 4px 12px;background:var(--mid)}
+h2{font-size:clamp(1.85rem,2.7vw,2.43rem);margin:9px 0 12px}
+.intro{max-width:46em;color:#425b5e;font-size:1.055rem;line-height:1.9}
+.box{background:var(--white);border:1px solid #c8d9d1;border-radius:17px;overflow:clip;margin-top:23px}
+.pad{padding:clamp(18px,2.3vw,30px)}
+.box .pad+.pad{border-top:1px solid var(--rule)}
+.bar{padding:16px clamp(16px,2.3vw,29px);border-bottom:1px solid var(--rule);gap:12px}
+.label,.note,.muted,figcaption{font-size:.92rem;line-height:1.72;color:var(--dim)}
+.label{font-size:.9rem;font-weight:600}
+.small{font-size:.83rem;color:var(--dim)}
+.btn,.switch button,.flat{justify-content:center;min-height:44px;padding:9px 17px;border-radius:8px;font-weight:630;font-size:.94rem;gap:7px;line-height:1.45}
+.btn{background:var(--teal);color:var(--white);text-decoration:none;border:1px solid var(--teal)}
+.flat{background:var(--white);color:var(--deep);border:1px solid #a0bcb2}
+.switch{display:inline-flex;align-items:stretch;gap:4px;background:#ebf0ec;border-radius:10px;padding:3px}
+.switch button{padding:6px 15px;min-height:40px;color:#375758}
+.switch button[aria-pressed=true]{color:#fff;background:var(--teal)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.gap{margin-top:22px}
+.gap2{margin-top:34px}
+h3+p,h4+p,.after{margin-top:9px}
+.hint{border-left:3px solid var(--mid);padding:2px 0 2px 17px;margin-top:24px}
+.spot{background:var(--mist);border-radius:12px;padding:20px 24px;margin-top:24px}
+.spot b,.teal{color:var(--deep)}
+.eq{font:500 1.34rem/1.7 var(--serif);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.calc{font:600 1.12rem/1.8 var(--mono);color:var(--teal);overflow-wrap:anywhere}
+.eqline{font:500 clamp(1.35rem,2vw,1.7rem)/1.55 var(--serif);color:var(--deep);letter-spacing:.01em}
+.nums{font:500 1.04rem var(--mono)}
+.pill{display:inline-block;border-radius:5px;color:var(--deep);background:var(--mist);padding:0 7px;font-weight:600}
+.chip{color:var(--rust);background:var(--lightgold);padding:3px 8px;border-radius:5px;font-size:.81rem;font-weight:650;display:inline-block;line-height:1.5}
+.lab{background:linear-gradient(to top,#f9fcfa,#fff)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) .65fr 1fr .65fr minmax(0,1fr);align-items:center;padding:24px 6% 21px;gap:4px}
+.station{text-align:center}
+.station svg{height:49px;width:66px;margin:auto}
+.station .big{font-family:var(--serif);font-size:2.85rem;line-height:1.1;margin:9px 0 3px;color:var(--ink);font-weight:600}
+.station.stamped .big{color:var(--teal)}
+.stepname{color:var(--dim);font-size:.92rem;line-height:1.5}
+.bridge{text-align:center;font-weight:630;font-size:.95rem;color:var(--teal);padding-bottom:16px;line-height:1.65}
+.bridge svg{width:100%;margin:5px auto 6px}
+.bridge span{color:#496562;font-size:.91rem;font-family:var(--serif)}
+.mathfold{display:grid;grid-template-columns:1fr 1fr;background:var(--mist);padding:19px 5%;gap:4%}
+.mathfold>div+div{padding-left:10%;border-left:1px solid #bad6cb}
+.mathfold p{font-size:.925rem;line-height:1.7;margin-top:4px;color:#375654}
+details{border-bottom:1px solid var(--rule)}
+details:first-child{border-top:1px solid var(--rule)}
+details summary{display:flex;align-items:center;justify-content:space-between;list-style:none;min-height:59px;gap:15px;font-weight:635;padding:12px 4px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:400 1.45rem var(--mono);color:var(--teal)}
+details[open] summary:after{content:"−"}
+details[open] summary{color:var(--teal)}
+details .inner{padding:0 5px 19px;line-height:1.9;max-width:47em}
+details p+p,.copy p+p{margin-top:12px}
+.step-list{padding-inline-start:1.45em}
+.step-list li{padding:4px 0 4px 5px}
+.step-list li::marker{color:var(--teal);font-weight:650}
+.symbols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.symbols button{background:var(--white);border:1px solid var(--rule);padding:14px 4px;border-radius:11px;font-weight:600;line-height:1.6}
+.symbols button span{display:block;font:italic 1.6rem Georgia,serif;margin-bottom:3px}
+.symbols button small{font:550 .98rem var(--mono)}
+.symbols [aria-pressed=true]{background:var(--teal);color:var(--white);border-color:var(--teal)}
+#symbolInfo{background:var(--mist);padding:21px 25px;border-radius:12px;margin-top:10px}
+#symbolInfo p{margin-top:7px}
+#symbolInfo .eq{margin-top:9px;color:var(--deep)}
+.micro{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule);gap:24px;padding-top:23px;margin-top:25px}
+.micro p{font-size:.97rem}
+.bits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:18px}
+.bits button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 10px;background:#f3f6f4;border:1px solid #cfddd6;border-radius:10px;font:500 1.8rem var(--mono)}
+.bits button small{font-size:.8rem;color:var(--dim)}
+.bits [aria-pressed=true]{color:var(--white);background:var(--teal);border-color:var(--teal)}
+.bits [aria-pressed=true] small{color:#d0efe6}
+#bitSum{margin-top:15px;font-size:1.1rem}
+#bitNote{margin-top:8px}
+.squarenumber{display:flex;align-items:baseline;gap:8px;line-height:1.3}
+.squarenumber strong{font:600 2.35rem var(--serif);color:var(--teal)}
+.formline{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.formline input,.formline select,textarea,.finder input{background:var(--white);border:1px solid #a5bab3;border-radius:9px;min-height:47px;padding:9px 12px;line-height:1.6}
+.formline input{flex:1;min-width:min(13ch,100%)}
+.output{margin-top:13px;font-weight:600;color:var(--teal)}
+.chapters summary{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:14px;font-size:1.04rem}
+.chapters .num{font:600 .82rem var(--mono);color:var(--teal)}
+.chapters .inner{padding-left:5.05em}
+.chapters small{display:block;color:var(--dim);font-weight:500;font-size:.88rem;margin-top:3px}
+.ask{border-left:3px solid var(--gold);padding-left:14px;margin-top:13px;color:#5c4930;font-size:.96rem}
+.rows{display:grid;gap:0}
+.rows>div{display:grid;grid-template-columns:minmax(105px,24%) minmax(0,1fr);gap:20px;padding:15px 0;border-bottom:1px solid var(--rule)}
+.rows>div:first-child{border-top:1px solid var(--rule)}
+.rows dt{font-weight:700;color:var(--teal)}
+.rows dd{line-height:1.8}
+</style>
+<style>
+.tools .tool+button{margin-left:0}
+#graphic{width:100%;margin:22px 0}
+.graphrow{display:grid;grid-template-columns:25px minmax(0,1fr) 76px;align-items:center;gap:12px;margin:13px 0;font-size:.92rem}
+.track{position:relative;height:20px;border-left:1px solid var(--dim);background:#edf3ef;border-radius:0 5px 5px 0}
+.track i{display:block;min-width:2px;background:var(--teal);height:100%;border-radius:0 5px 5px 0}
+.graphrow b{font:600 .92rem var(--mono);text-align:right}
+.tickline{display:flex;justify-content:space-between;margin:0 88px 0 37px;font:500 .8rem var(--mono);color:var(--dim);border-top:1px solid #a8bdb5;padding-top:7px}
+input[type=range]{width:100%;display:block;height:44px;margin:3px 0}
+.sample{display:flex;gap:9px;margin:14px 0;align-items:stretch}
+.sample span{flex:1;background:#edf3ef;text-align:center;border-radius:9px;line-height:1.4;padding:12px 1px;font:600 1.05rem var(--mono)}
+.sample .focus{background:var(--gold)}
+.figures{display:flex;flex-wrap:wrap;gap:23px}
+.figures div{flex:1;min-width:min(100%,125px)}
+.figures label,.figures small{font-size:.89rem;display:block;color:var(--dim)}
+.figures b{display:block;font:600 1.8rem/1.36 var(--serif);color:var(--deep)}
+.grouprows{display:flex;gap:15px;flex-wrap:wrap;margin:18px 0 25px;align-items:flex-end}
+.grouprows div{display:flex;gap:5px;flex-wrap:wrap;border-radius:8px;padding:9px;background:#e2f1eb}
+.grouprows div:nth-child(2){background:var(--lightgold)}
+.grouprows div:last-child{background:#eef0ed}
+.grouprows i{font:600 .97rem var(--mono);display:grid;place-items:center;border:1px solid #849e94;color:var(--deep);height:32px;width:32px;background:#fff;border-radius:50%}
+.grouprows div:nth-child(2) i{border-color:#b88b3e;color:#724d0c}
+.tokens{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:11px 0 4px}
+.tokens span{display:grid;place-items:center;background:var(--mist);color:var(--deep);font:600 .9rem var(--mono);height:34px;border:1px solid #c6e0d5;border-radius:5px}
+.tokens.color span{border-color:#dec089;background:var(--lightgold);color:#694909}
+#oaepOut{margin:14px 0 0;white-space:pre-line;font-size:.94rem;font-variant-numeric:tabular-nums}
+#oaepOut:not(:empty){border-top:1px solid var(--rule);padding-top:14px}
+.question{font-weight:670;font-size:1.22rem;line-height:1.65;margin-bottom:14px}
+.options{display:grid;gap:10px}
+.options button{display:flex;align-items:center;text-align:left;padding:12px 14px;gap:15px;border:1px solid #b8cac4;border-radius:10px;font-size:1rem;font-weight:550;line-height:1.75}
+.options button span{font:600 .87rem var(--mono);min-width:30px;height:30px;border-radius:50%;background:#eef3ef;display:grid;place-items:center}
+.options button:disabled{opacity:1}
+.options .correct{background:var(--mist);border:2px solid var(--teal);padding:11px 13px}
+.options .wrong{border-color:var(--rust);background:#fff0e3}
+.options .correct span{color:white;background:var(--teal)}
+.options .wrong span{background:var(--rust);color:white}
+#why{margin-top:16px}
+#why b{display:block;margin-bottom:3px}
+#why .err{color:var(--rust)}
+#marks{display:flex;gap:5px;margin-bottom:20px}
+#marks i{height:5px;background:#e0eae4;flex:1;border-radius:4px}
+#marks .won{background:var(--teal)}#marks .lost{background:#a25520}
+#marks .now{outline:2px solid var(--ink);outline-offset:1px}
+.quizFoot{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+textarea{font-size:1rem;resize:vertical;width:100%;min-height:86px;display:block;margin:6px 0 16px}
+.prompts label{font-weight:620}
+footer{padding:26px 0 45px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.91rem;color:var(--dim)}
+footer a{font-weight:640;text-decoration:none}
+dialog{width:min(650px,92vw);padding:0;color:var(--ink);border:1px solid var(--rule);border-radius:18px;max-height:90vh;max-height:90dvh;background:var(--page);box-shadow:0 16px 65px #092b3144}
+dialog::backdrop{background:#10272982}
+dialog h2{margin:0;font-size:1.5rem}
+dialog .head{display:flex;align-items:center;justify-content:space-between;gap:9px}
+dialog .head button{display:grid;place-items:center;width:44px}
+.finder{padding:14px 21px 12px}
+.finder input{margin:10px 0 7px;width:100%}
+#results{background:var(--white);overflow-y:auto;max-height:58vh;max-height:55dvh;overscroll-behavior:contain;padding-inline:22px;border-top:1px solid var(--rule)}
+.hit{color:var(--ink);text-decoration:none;display:block;border-bottom:1px solid var(--rule);padding:14px 4px}
+.hit span{font-size:.93rem;line-height:1.7;display:block}
+.hit b{color:var(--teal);line-height:1.55}
+.hit small{font-size:.8rem;color:var(--dim);margin-left:10px}
+.hit:focus-visible{outline-offset:-3px}
+.jumpwrap{padding:18px;overflow:auto}
+#map .toc{margin-top:7px}
+body:has(dialog[open]){overflow:hidden}
+@media(hover:hover) and (pointer:fine){
+a:hover,.tool:hover,summary:hover{color:#004c45;text-decoration:underline;text-underline-offset:5px}
+.toc a:hover,.flat:hover,.hit:hover,.switch button[aria-pressed=false]:hover,.symbols button[aria-pressed=false]:hover,.options button:not(:disabled):hover{background:var(--mist);text-decoration:none}
+.btn:hover{background:var(--deep);color:white;text-decoration:none}
+.bits button:hover{outline:2px solid var(--mid)}
+}
+@media(max-width:1040px){
+.wrap{width:92%}.layout{grid-template-columns:180px minmax(0,1fr);gap:35px}.toc a{padding-inline:11px;gap:12px}
+.cover{min-height:246px}.cover p{font-size:1rem}.covertext{padding-right:10px}
+}
+@media(max-width:900px){
+:root{--nav:60px}.mobile{display:flex}.rail{display:none}.layout{display:block}.wrap{max-width:780px}
+.cover{grid-template-columns:1.35fr 1fr;min-height:225px}.tools{gap:15px}kbd,.logo small{display:none}
+.lesson:first-child{padding-top:32px}.lesson{padding-block:40px}
+}
+@media(max-width:680px){
+body{font-size:1rem}.wrap{width:calc(100% - 36px);width:calc(100% - 36px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+.cover{display:block;position:relative;min-height:0}
+.covertext{padding:30px 0 24px}
+.eyebrow{font-size:.77rem;margin-bottom:14px;letter-spacing:.06em}
+.art{position:absolute;top:12px;right:0;width:26%;max-width:120px}
+h1{font-size:clamp(1.95rem,6.2vw,2.45rem);margin:6px 0 10px;max-width:80%}
+.intro,.cover p{font-size:1rem}
+.tools{gap:13px}.tools .ic{width:21px;height:21px}
+.tool{gap:5px;font-size:.86rem}
+.logo{gap:6px;font-size:1rem}.brand{width:29px}
+#jump .ic{display:none}.tools .quizlabel{display:none}
+.ring{width:20px;height:20px}.ring:before{width:14px;height:14px}
+.cols,.micro{grid-template-columns:1fr;gap:18px}
+.flow{padding:22px 3.5%;grid-template-columns:1fr .8fr 1fr .8fr 1fr;gap:3px}
+.station .big{font-size:2.04rem}.station svg{height:40px;width:50px}
+.bridge{font-size:.75rem;padding-bottom:11px}.bridge span{font-size:.81rem}
+.bridge svg{margin-block:4px}
+.stepname{font-size:.81rem}.mathfold{display:block;padding:16px 19px}
+.mathfold>div+div{padding:13px 0 0;border:0;border-top:1px solid #bfd8cd;margin-top:13px}.mathfold p{font-size:.9rem}
+.bar{gap:10px;padding:14px 16px}.bar .label{font-size:.9rem}
+.switch button{font-size:.9rem;min-height:43px;padding:6px 12px}
+.symbols{grid-template-columns:repeat(3,minmax(0,1fr))}.symbols button{padding:10px 4px}
+.chapters summary{gap:10px;grid-template-columns:3.4em minmax(0,1fr) auto}.chapters .inner{padding-left:4px}
+.chapters small{line-height:1.6}.chapters .num{font-size:.79rem}
+.bits{gap:4px}.bits button{border-radius:6px;font-size:1.3rem}.bits button small{font-size:.76rem}
+.rows>div{grid-template-columns:1fr;gap:4px}
+.tokens{grid-template-columns:repeat(10,1fr)}.tokens span{height:28px}
+.spot{padding:17px 18px}.eq{font-size:1.18rem}.sample{gap:5px}.sample span{font-size:.93rem}
+.figures b{font-size:1.48rem}.figures{gap:15px}
+.grouprows{gap:7px}.grouprows div{padding:6px}.grouprows i{height:27px;width:27px}
+h3{font-size:1.15rem}.btn,.flat{padding-inline:13px}#results{padding-inline:16px}
+}
+@media(max-width:475px){
+#lookup span{display:none}.tool{min-width:36px;justify-content:center}.tools{gap:10px}
+#jump .ic{display:block}.art{width:26%;top:21px;right:-4px}
+h1{font-size:clamp(1.57rem,6.45vw,1.9rem)}.over span:after{width:23px}
+.covertext{padding-top:22px}.cover p{font-size:.97rem}.brand{width:28px}
+h2{font-size:1.68rem}.stepname var{display:none}#mark{font-size:.78rem}
+}
+@media(max-width:375px){
+.wrap{width:calc(100% - 28px)}.tools{gap:5px}.tool{min-width:35px}#jump span{display:none}
+.flow{padding-inline:6px}.bar{padding:12px}.bridge{font-size:.72rem}.bridge span{font-size:.74rem}
+.art{display:none}h1{max-width:none;font-size:1.75rem}
+}
+.mast{container-type:inline-size}
+#mark,.logo,.tool{white-space:nowrap}
+@container (max-width:42rem){
+ #lookup span,.logo small,.quizlabel,kbd{display:none}
+ .tools{gap:6px}
+}
+@container (max-width:19rem){
+ #jump span,.ring{display:none}
+ #jump .ic{display:block}
+ .tools{gap:4px}
+}
+@container (max-width:14rem){
+ .brand{display:none}
+ .tools{gap:2px}
+ .logo{font-size:.92rem}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#measure figure{container-type:inline-size}
+@container (max-width:18rem){
+ .tickline span{font-size:.69rem}
+ .graphrow b{font-size:.73rem}
+ #graphic .graphrow{grid-template-columns:1.2rem minmax(0,1fr) 4.7rem;gap:6px}
+ #graphic .tickline{margin-inline:calc(1.2rem + 6px) calc(4.7rem + 6px)}
+}
+@container (max-width:14rem){
+ .tickline span:nth-child(even){color:transparent}
+}
+@media print{.mast,.rail,dialog,.quizFoot,.prompts,.tools,.btn{display:none!important}.layout{display:block}.wrap{width:100%}details::details-content{display:contents}.lesson{break-inside:auto}.box,.micro,summary{break-inside:avoid}body{font-size:11pt;background:white}}
+#powers{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+#powers span{display:grid;gap:8px;padding:10px 3px}
+#powers small{font-size:.8rem;font-weight:500;line-height:1.45;border-bottom:1px solid #637c7677;padding-bottom:6px}
+#powers b{font-size:1.02rem}
+#graphText{min-height:3.44em}
+#graphic .track i{min-width:0}
+#graphic .tickline{position:relative;display:block;height:21px}
+.tickline span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tickline span:last-child{transform:translateX(-100%)}
+.tickline span:last-child:after{left:100%}
+.tickline span:after{content:"";height:4px;position:absolute;width:1px;background:#58726d;left:50%;top:-8px}
+.symbols [aria-pressed=true] span{text-decoration:underline;text-underline-offset:4px}
+.rail .toc a[aria-current]{box-shadow:inset 3px 0 var(--teal)}
+header .tool{min-width:44px}
+#qText:focus,#review h3:focus{outline:none}
+@media(max-width:680px){
+  #powers{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #sentence{flex-basis:100%}
+  #restoreText{justify-self:end}
+  .mathfold .eqline{font-size:1.34rem}
+  #flow .bar .small{display:none}
+  #flow .bar .switch button{min-width:44px}
+  .bits{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  .bits button{flex-direction:row;justify-content:space-evenly;align-items:center;gap:3px;padding:8px 2px;min-height:50px}
+  .bits button small{font-size:.78rem}
+  .art{right:0}
+  .chapters summary{grid-template-columns:2.7em minmax(0,1fr) auto}
+  .graphrow{grid-template-columns:16px minmax(0,1fr) 60px;gap:9px}
+  .graphrow b{font-size:.8rem}
+  .tickline{margin-inline:25px 69px;font-size:.76rem}
+  h2{font-size:clamp(1.46rem,5.92vw,1.85rem)}
+  .tools{gap:7px}
+}
+@media(max-width:375px){.logo{letter-spacing:0}.tools{gap:2px}.stepname{font-size:.8rem}.bits button{padding-inline:1px}}
+@media(max-width:800px) and (min-width:565px){.art{max-width:114px;right:1%;top:18px}}
+@media(max-width:900px) and (min-width:681px){.art{max-width:none;position:static}}
+@media(min-width:901px) and (max-height:740px){.rail{top:80px;max-height:calc(100dvh - 90px)}.toc{gap:0}.railtitle{margin-bottom:6px}.rail .extra{margin-top:8px;padding-top:4px}}
+</style>
+</head>
+<body>
+<a href="#main" class="skip">跳到第一課</a>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+<symbol id="book" viewBox="0 0 40 40">
+<path d="M3 9q10-3 17 3 7-6 17-3v23q-10-2-17 3-7-5-17-3Z" fill="#00685f"/>
+<path d="M20 34V12M7 14q5-1 10 2m-10 4q5-1 10 2m-10 4q5-1 10 2" stroke="#fff" stroke-width="1.5" fill="none"/>
+<path d="m24 6 8-1v18l-4-3-4 4Z" fill="#f7c65d" stroke="#142f33" stroke-width="1.2"/>
+</symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="M16 16l6 6"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="write" viewBox="0 0 24 24"><path d="m3 21 1-5L17.5 2.5a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2L8 20Zm12-16 4 4"/></symbol>
+<symbol id="paper" viewBox="0 0 64 52"><g fill="none" stroke="#17484b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M16 5h27l9 10v34H16Z" fill="#b5dbcd"/><path d="M12 2h27l9 10v34H12Z" fill="#fffaf1"/><path d="M39 2v10h9M20 19h20M20 26h20M20 33h11"/><path stroke="#c78819" stroke-width="3" d="M20 11h10"/></g></symbol>
+<symbol id="lock" viewBox="0 0 64 52"><g stroke="#124744" stroke-width="2" fill="#f7c65d" stroke-linejoin="round"><path d="M18 27V16a14 14 0 1 1 28 0v11h-6V16a8 8 0 1 0-16 0v11Z"/><rect x="12" y="21" width="40" height="28" rx="6" fill="#00766b"/><path d="M34 36v6h-4v-6a4 4 0 1 1 4 0Z" fill="#fff6d8" stroke-width="1.4"/></g></symbol>
+<symbol id="arrow" viewBox="0 0 100 12"><path d="M1 6h95" stroke="#588e85" stroke-dasharray="3 4" stroke-width="1.7"/><path d="m90 1 9 5-9 5Z" fill="#00685f"/></symbol>
+</defs></svg>
+<header class="mast">
+<div class="wrap topnav">
+<a class="logo" href="#home"><svg class="brand" aria-hidden="true" viewBox="0 0 40 40"><use href="#book"/></svg>密碼學<small>互動導讀</small></a>
+<div class="tools">
+<button class="tool" id="lookup" aria-label="查數字與名詞" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#search"/></svg><span>查數字與名詞</span><kbd>/</kbd></button>
+<a href="#check" class="tool" id="quizLink" aria-label="前往自我測驗"><span aria-hidden="true" class="ring"></span><span class="quizlabel">自我測驗</span><span id="mark">0/12</span></a>
+<button id="jump" class="tool mobile" aria-label="開啟目錄" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#menu"/></svg><span>目錄</span></button>
+</div></div><div id="progress"></div>
+</header>
+<div class="wrap" id="home">
+<div class="cover">
+<div class="covertext">
+<div class="eyebrow">期末報告　／　主題 11</div>
+<h1>讀懂 <i>RSA</i> 驗算結果</h1>
+<p>跟著一則訊息走完加密與解密，對照程式輸出，分辨哪些數字是實驗條件，哪些是觀察到的結果。</p>
+</div>
+<svg class="art" viewBox="0 0 500 272" role="img" aria-label="一把金鑰斜放在信封上，信紙上寫著明文 26 的二進位表示">
+<defs>
+<pattern id="crossGrid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" stroke="#679388" stroke-width=".8" fill="none" opacity=".45"/></pattern>
+<pattern id="stripes" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(33)"><path d="M1 0v5" stroke="#0d655f" stroke-width="1"/></pattern>
+<radialGradient id="fade"><stop offset="45%" stop-color="#fff"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<mask id="haze"><ellipse cx="259" cy="136" rx="245" ry="142" fill="url(#fade)"/></mask>
+</defs>
+<path d="M0 0h500v272H0z" fill="url(#crossGrid)" mask="url(#haze)"/>
+<g fill="none" stroke="#457d75" stroke-width="1.3">
+<path stroke-dasharray="4 5" d="M13 170c99 28 128-72 70-64s-5 128 167 97c131-24 136-146 197-131s23 95-7 76 14-45 52-20"/>
+<path d="M103 59h12m-6-6v12m282 147h12m-6-6v12M54 206h9m-4-5v10M408 40h9m-4-5v10M122 128h18m-9-9v18"/>
+<circle cx="440" cy="182" r="5" fill="#c4e4da"/><circle cx="70" cy="77" r="3" fill="#00685f"/>
+</g>
+<g transform="translate(148 101) rotate(-10 99 60)" stroke="#153f40" stroke-width="2.3" stroke-linejoin="round">
+<rect x="5" y="12" width="201" height="121" rx="7" fill="url(#stripes)" stroke="none"/>
+<path d="M0 4 87-68Q99-78 111-68L200 4V125H0Z" fill="#0c6c63"/>
+<path d="M0 4 87-68Q99-78 111-68L200 4" fill="none"/>
+<g transform="rotate(6 98 10)">
+<rect x="22" y="-49" width="148" height="136" rx="4" fill="#fffdf4"/>
+<path d="M40-30h18m6 0h30m-54 40h109m-109 10h109m-109 10h83" stroke="#66918b" stroke-width="1.7"/>
+<text x="38" y="-3" fill="#163f40" font-family="Menlo,monospace" font-size="16" letter-spacing="4" stroke="none">00011010</text>
+<circle cx="149" cy="-31" r="7.5" fill="#f7c65d" stroke-width="1.6"/>
+</g>
+<path d="M0 3 114 86H0Z" fill="#73bcaa"/><path d="M200 3 86 86H200Z" fill="#acd9c9"/>
+<path d="M0 3 100 76 200 3v113q0 7-7 7H7q-7 0-7-7Z" fill="#8fceba"/>
+<path d="m1 120 86-65q12-8 24 0l88 65q-2 4-8 4H9q-6 0-8-4Z" fill="#c5e7d9"/>
+<path d="M9 119 91 60q8-6 16 0l82 59" stroke="#4c9386" stroke-width="1.2" stroke-dasharray="4 3" fill="none"/>
+</g>
+<g transform="translate(359 103) rotate(-44)" stroke="#143e3f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-34-7a38 38 0 1 1 0 25H-92v15h-16V18h-12v22h-17V18h-18l-9-12 9-13Z" fill="#c8892f"/>
+<path d="M-36-12a38 38 0 1 1 0 24H-95v15h-16V12h-12v22h-17V12h-18l-9-12 9-12Z" fill="#f7c65d"/>
+<path d="M-32-6a32 32 0 1 1 12 31M-155-5h109" stroke="#ffedb8" stroke-width="3" fill="none"/>
+<circle cx="10" r="13" fill="#986521"/><circle cx="10" cy="3" r="10.4" fill="#faf9f5" stroke-width="1"/>
+<path d="M-150 2h103" stroke="#926126" stroke-width="1.5"/>
+</g>
+<path d="M389 63v-24m-8 16-11-11m28 13 13-12M173 48l-10-14m-1 25-16-5" stroke="#b67c24" stroke-width="2.2" stroke-linecap="round"/>
+<g fill="#246862" font-family="Georgia,serif" font-style="italic" font-size="19"><text x="52" y="152">m</text><text x="440" y="109">c</text></g>
+</svg>
+</div>
+<div class="layout">
+<aside class="rail"><div class="railtitle">學習目錄</div>
+<nav class="toc" id="toc" aria-label="學習目錄">
+<a href="#flow" aria-current="location"><i>01</i>明文與密文</a>
+<a href="#keys"><i>02</i>金鑰裡的數字</a>
+<a href="#bits"><i>03</i>位元與文字</a>
+<a href="#road"><i>04</i>讀懂驗算結果</a>
+<a href="#measure"><i>05</i>計時與座標軸</a>
+<a href="#sample"><i>06</i>樣本與比例</a>
+<a href="#safe"><i>07</i>OAEP 與防護</a>
+<a href="#check"><i>08</i>自我測驗</a>
+<a href="#notes"><i>09</i>整理自己的想法</a>
+</nav>
+<div class="extra"><a href="#sources">資料來源 <svg class="ic" aria-hidden="true"><use href="#right"/></svg></a></div>
+</aside>
+<main id="main">
+<section id="flow" class="lesson">
+<div class="over"><span>01</span>明文與密文</div>
+<h2>26 怎麼變成 119，又變回 26？</h2>
+<p class="intro">假設你想把數字 26 寄給同學。你用他的公鑰加密，他收到密文後，用自己的私鑰解密。先看這三個數字各代表什麼。</p>
+<div class="box lab">
+<div class="bar"><div class="flex"><b>課堂例題</b><span class="small">第 5 章，頁 20–22</span></div>
+<div class="flex"><span class="label">切換明文</span><div class="switch" role="group" aria-label="選擇例題明文" id="messageSwitch"><button aria-pressed="true">26</button><button aria-pressed="false">11</button></div></div>
+</div>
+<div class="flow" aria-live="polite" aria-atomic="true">
+<div class="station"><svg viewBox="0 0 64 52" aria-hidden="true"><use href="#paper"/></svg><div class="big" id="original">26</div><div class="stepname">明文 <var>m</var></div></div>
+<div class="bridge">公鑰加密<svg viewBox="0 0 100 12" aria-hidden="true"><use href="#arrow"/></svg><span>e = 3</span></div>
+<div class="station stamped"><svg viewBox="0 0 64 52" aria-hidden="true"><use href="#lock"/></svg><div class="big" id="cipher">119</div><div class="stepname">密文 <var>c</var></div></div>
+<div class="bridge">私鑰解密<svg viewBox="0 0 100 12" aria-hidden="true"><use href="#arrow"/></svg><span>d = 147</span></div>
+<div class="station"><svg viewBox="0 0 64 52" aria-hidden="true"><use href="#paper"/></svg><div class="big" id="decoded">26</div><div class="stepname">解密結果</div></div>
+</div>
+<div class="mathfold">
+<div><div class="eqline" id="encEq">26³ mod 253 = 119</div><p id="encNote">17,576 除以 253，商是 69，餘數是 119。</p></div>
+<div><div class="eqline" id="decEq">119<sup>147</sup> mod 253 = 26</div><p>收件者用已知的私鑰指數 147，取餘數後讀回原文。</p></div>
+</div>
+</div>
+<div class="hint" id="roundTrip">這兩次運算都用 253 作為除數。式子中的 <b>mod</b> 就是取餘數，例如 17 mod 5 = 2。</div>
+<div class="gap">
+<details><summary>為什麼可以在中途先取餘數？</summary><div class="inner">
+<p>算 26 的三次方時，可以先算 26² = 676。因為 676 = 2 × 253 + 170，再乘上 26 時，前面那一項仍然是 253 的倍數，不影響最後的餘數。</p>
+<p class="eq">170 × 26 = 4,420 = 17 × 253 + 119</p>
+<p>每做一次乘法就取餘數，可讓中間的數字保持在容易處理的範圍。下個例題會用到同一個想法。</p>
+</div></details>
+<details><summary>147 次方真的要連乘 146 次嗎？</summary><div class="inner">
+<p>講義把 147 寫成 128 + 16 + 2 + 1。從 119 開始，每次平方再除以 253 取餘數。這叫做<strong>反覆平方法</strong>。下方每個數字的上排是指數，下排是餘數。</p>
+<div class="sample" id="powers" aria-label="以 119 為底數的平方餘數表"></div>
+<p>只取黃色的四項，計算 146 × 196 × 246 × 119，再除以 253 取餘數，就得到 26。這裡一開始已經知道私鑰指數。</p>
+</div></details>
+<details><summary>把訊息讀回來，和取得一把私鑰有什麼差別？</summary><div class="inner">明文是一筆訊息的內容。私鑰是收件者可以重複用來解密的機密資訊。讀報告時先找出「這次驗證的是哪個輸出」。在這個來回測試中，程式本來就持有私鑰，檢查的是解密結果是否和原文一致。</div></details>
+</div>
+</section>
+<section class="lesson" id="keys">
+<div class="over"><span>02</span>金鑰裡的數字</div>
+<h2>253、3、147 各做什麼？</h2>
+<p class="intro">公鑰像收件人提供的加密規則。私鑰由收件人保管。例題把所有數字都列出來，讓你可以檢查這兩套規則怎麼配合。</p>
+<div class="cols gap">
+<div><h3>可公開的部分</h3><p class="eqline">(n, e) = (253, 3)</p><p>第一個數規定在哪裡取餘數，第二個數規定加密時要取幾次方。寄件人需要確認這把公鑰屬於收件人。</p></div>
+<div><h3>須保密的部分</h3><p class="eqline">d = 147</p><p>解密要用私鑰指數 <var>d</var> 和同一個 <var>n</var>。產生金鑰時用的兩個質數和其他私鑰參數，也必須保密。</p></div>
+</div>
+<h3 class="gap2">點一個符號，看它從哪裡來</h3>
+<div class="symbols gap" id="symbols" role="group" aria-label="金鑰符號">
+<button data-key="p" aria-pressed="false"><span>p</span><small>11</small></button>
+<button data-key="q" aria-pressed="false"><span>q</span><small>23</small></button>
+<button data-key="n" aria-pressed="true"><span>n</span><small>253</small></button>
+<button data-key="phi" aria-pressed="false"><span>φ(n)</span><small>220</small></button>
+<button data-key="e" aria-pressed="false"><span>e</span><small>3</small></button>
+<button data-key="d" aria-pressed="false"><span>d</span><small>147</small></button>
+</div>
+<div id="symbolInfo" aria-live="polite" aria-atomic="true"><h3>n　模數</h3><p>兩個質數的乘積。這把金鑰可以處理 0 到 252 的整數。253 本身不在這個範圍內。</p><div class="eq">n = 11 × 23 = 253</div></div>
+<div class="gap">
+<details><summary>為什麼 3 和 147 可以配成一組？</summary><div class="inner">
+<p>先看乘積。3 × 147 = 441，除以 220 的餘數是 1。這種關係稱為「模 220 的乘法反元素」。也可以寫成 3 × 147 ≡ 1 (mod 220)，符號 ≡ 讀作「同餘」。</p>
+<p>在本例，先加密再解密，相當於對明文取 441 次方後再取餘數。若明文和 253 互質，歐拉定理告訴我們，明文的 220 次方除以 253 餘 1。因此多出來的兩組 220 次方都不改變最後的餘數。</p>
+<div class="eq">26<sup>441</sup> = 26 × (26<sup>220</sup>)² ≡ 26 × 1² ≡ 26 (mod 253)</div>
+<p class="after">明文 11 和 253 不互質，所以要換個角度。模 11 時，原文和來回後的結果都餘 0。模 23 時，因為 441 = 1 + 20 × 22，費馬小定理保證餘數相同。11 和 23 互質，中國剩餘定理保證在 0 到 252 之間，只有一個數能同時符合這兩個餘數。</p>
+</div></details>
+<details><summary>互質、質數、質數冪，差在哪裡？</summary><div class="inner">
+<p><b>質數</b>是大於 1 且只有 1 和自己兩個正因數的整數，例如 7。<b>互質</b>描述的是兩個數的關係。8 和 9 各自都是合數，但最大公因數 gcd(8, 9) = 1，所以它們互質。</p>
+<p><b>質數冪</b>保留同一個質數重複出現的次數。例如 72 = 2³ × 3²，質因數是 2 和 3，完整的質數冪是 8 和 9。最大公因數找共同的因數，最小公倍數找共同的倍數。例如 gcd(8, 12) = 4，lcm(8, 12) = 24。</p>
+</div></details>
+<details><summary>程式的 2,000 組測試與 20 輪測試在檢查什麼？</summary><div class="inner">
+<p><b>2,000 組</b>是模冪函式的測試輸入。每組都把程式算出的值和 Python 內建運算比較。相符表示這批測試沒有發現差異，尚不能取代對所有輸入的證明。</p>
+<p><b>20 輪</b>是 Miller–Rabin 質數測試的設定。經過小質數初篩的候選值，若在某一輪被判定為合數，就不採用。通過各輪代表通過機率式檢查。編碼實驗的 20 次加密是另一件事。</p>
+</div></details>
+</div>
+</section>
+<section class="lesson" id="bits">
+<div class="over"><span>03</span>位元與文字</div>
+<h2>寫下 26 需要幾個位元？</h2>
+<p class="intro">把 26 寫成十進位需要兩位，換成二進位是 11010，需要五位。下方固定留八格，剛好是一個位元組。試著切換一格，觀察十進位的值怎麼變。</p>
+<div class="box pad">
+<div class="row"><div class="squarenumber"><span class="label">十進位</span><strong id="decimal">26</strong></div><div class="flex"><button class="flat" id="toN">看 253</button><button class="flat" id="to26">回到 26</button></div></div>
+<div class="bits" id="binary" role="group" aria-label="從高位到低位切換一個位元組的八個位元"></div>
+<div aria-live="polite" aria-atomic="true"><div class="calc" id="bitSum"></div><p id="bitNote" class="note"></p></div>
+</div>
+<h3 class="gap2">短句的 312 位元怎麼來的？</h3>
+<p>電腦會先把字元編成位元組。下面這句話包含句號，共 13 個字元，剛好每個字元在 UTF-8 中都占 3 個位元組。換成英文字母，長度就不同了。</p>
+<div class="box pad">
+<label for="sentence" class="label">改寫這句話，試試英文字母和數字</label>
+<div class="formline after"><input id="sentence" type="text" maxlength="90" value="這是一則沒有填補的短訊息。" autocomplete="off" spellcheck="false"><button id="restoreText" class="flat">還原原句</button></div>
+<div class="output" id="byteCount" role="status"></div>
+<p class="note after" id="charInfo"></p>
+</div>
+<div class="micro">
+<div><h3>2048 位元有多長？</h3><p>說「2048 位元 RSA」時，量的是模數 <var>n</var>。它的範圍是 2<sup>2047</sup> ≤ <var>n</var> &lt; 2<sup>2048</sup>，需要 256 個位元組來存放。這裡的 256 不含金鑰檔的格式與其他參數。</p></div>
+<div><h3>為什麼 312 和 2048 可以同時出現？</h3><p>312 是該句話編碼後的資料長度，2048 是模數的位元數。兩者在量不同對象。把一段資料轉成整數時，最左邊的 0 不算入有效位數，因此儲存長度與整數位數也可能不同。</p></div>
+</div>
+<div class="spot"><strong>回讀報告的小技巧</strong>　先把單位補完整。「512 位元」可能在說某個測試輸入，也可能在說一把金鑰的模數。讀到「位元」時，先圈出它前後的名詞。</div>
+</section>
+<section class="lesson" id="road">
+<div class="over"><span>04</span>從程式輸出讀懂驗算結果</div>
+<h2>看到「全部通過」，還要核對什麼？</h2>
+<p class="intro">先選一個課堂例題，對照 <code>verify_rsa.py</code> 的輸出。接著展開下列問題，看看哪些結果可以直接用紙筆檢查，哪些要看程式選了什麼資料。</p>
+<div id="chapterList" class="gap"></div>
+<p class="note gap">沒有 Python 也能完成這份導讀。第 01 節提供兩筆例題，第 07 節可直接在瀏覽器裡做另一組加解密測試。</p>
+</section>
+<section class="lesson" id="measure">
+<div class="over"><span>05</span>計時與座標軸</div>
+<h2>一筆時間，從哪裡算到哪裡？</h2>
+<p class="intro">想像你在量一段程式的時間。如果甲從開啟檔案開始計時，乙等資料都備妥才開始，同樣標成「秒」，兩筆測量的範圍仍然不同。</p>
+<dl class="rows gap">
+<div><dt>CPU 時間</dt><dd>行程在處理器上實際使用的時間。它和 verify_rsa.py 記錄的經過時間不同。若程式用 CPU 運算 3 秒，暫停 5 秒，再運算 2 秒，CPU 時間約 5 秒，手錶則走了約 10 秒。</dd></div>
+<div><dt>一小時上限</dt><dd>60 分 × 60 秒 = 3,600 秒。假設一項工作到達上限時仍沒完成。紀錄只告訴你等了多久，沒有給出完成時間。有時實際停止時間稍晚，因為程式分批檢查時鐘。</dd></div>
+<div><dt>未測、逾時、未成功</dt><dd>「未測」沒有執行這一項。「逾時」表示執行到上限仍未結束。「未成功」可能已經正常結束，只是輸出不符合該實驗的成功定義。三者都不能自動填成 0 秒。</dd></div>
+</dl>
+<div class="box pad">
+<h3>換算同一段時間</h3>
+<p class="note after">換算練習從 0.095 毫秒開始。1 秒等於 1,000 毫秒、100 萬微秒、10 億奈秒。</p>
+<div class="formline gap">
+<input type="number" id="timeVal" aria-label="時間數值" step="any" min="0" max="1000000000" inputmode="decimal" value="0.095">
+<select id="timeUnit" aria-label="輸入的時間單位"><option value="1">秒 s</option><option value="1000" selected>毫秒 ms</option><option value="1000000">微秒 μs</option><option value="1000000000">奈秒 ns</option></select>
+<button id="restoreTime" class="flat">還原</button></div>
+<div id="timeReadout" role="status" class="output"></div>
+</div>
+<h3 class="gap2">為什麼一換刻度，圖就變了？</h3>
+<p>試看四個教學用的工作項目。切換座標軸，注意同一筆資料的位置。長條右端是觀察值，右欄的數字始終以秒表示。</p>
+<figure class="box pad">
+<div class="bar" style="padding:0 0 15px"><span class="chip">練習資料　非實測</span>
+<div class="switch" id="scaleSwitch" role="group" aria-label="切換時間軸刻度"><button aria-pressed="true">線性</button><button aria-pressed="false">對數</button></div></div>
+<div id="graphic" aria-label="練習用時間，A 為 0.1 秒，B 為 1 秒，C 為 10 秒，D 為 100 秒"></div>
+<figcaption id="graphText" aria-live="polite"></figcaption>
+</figure>
+<div class="gap">
+<details><summary>圖中相隔一格代表多少時間？</summary><div class="inner">
+<p>在線性刻度上，相同的距離代表相同的差值。在這裡的對數刻度上，每往右一格，時間就變成原來的十倍。</p>
+<p>先比較 0.1 秒和 1 秒，再比較 10 秒和 100 秒。兩組的差值分別為 0.9 秒和 90 秒，但倍率都是十倍。切換刻度後，右欄的秒數會保持原值。</p>
+</div></details>
+<details><summary>CSV 裡的欄位怎麼讀？</summary><div class="inner">
+<p><code>bits</code> 要搭配欄位與實驗名稱讀，<code>message_bits</code> 是整數明文長度，<code>modulus_bits</code> 是模數長度。<code>repeats</code> 記錄重複次數，<code>per_repeat</code> 記錄每一批做了幾次運算。</p>
+<p><code>seconds</code> 和 <code>cpu_seconds</code> 通常以秒為單位，仍須核對資料說明，<code>median_cpu_ns</code> 是以奈秒記錄的 CPU 時間中位數。<code>limit_seconds</code> 是設定，<code>status</code> 是狀態。先確認狀態，再讀時間。</p>
+<p>例如某個練習項目每批做 50 次，整批花 5 毫秒，每次平均就是 5 ÷ 50 = 0.1 毫秒。如果檔案存的已經是每次的平均值，就不需要再除一次。</p>
+</div></details>
+</div>
+</section>
+<section class="lesson" id="sample">
+<div class="over"><span>06</span>樣本與比例</div>
+<h2>重複 21 次，等於 21 個樣本嗎？</h2>
+<p class="intro">同一個輸入重複計時，可以觀察測量值的波動。要知道換一個輸入後結果會不會改變，就要真的更換輸入。這兩種做法回答不同的問題。</p>
+<div class="box pad">
+<div class="row"><h3>一筆特別慢的紀錄</h3><span class="chip">練習資料　單位為毫秒</span></div>
+<p class="after">先把五次測量由小排到大。拖動最後一筆，看看黃色標出的中位數和平均值各自怎麼變。</p>
+<div class="sample" id="samples" aria-hidden="true"></div>
+<div class="rangehead"><label for="outlier" class="label">最後一筆</label><output id="lastVal" for="outlier"></output></div>
+<input type="range" min="14" max="200" step="1" value="60" id="outlier">
+<div class="figures" id="statout" role="status"></div>
+<p class="note gap">把 21 次測量值排序後，中間是第 11 筆。若每一批含多次運算，先將批次時間換成單次平均值，再取 21 批的中位數。</p>
+</div>
+<div class="micro">
+<div><h3>練習一　數組合</h3><p>三位收件者 A、B、C 各有選或不選兩種狀態。因此有 2³ = 8 種選擇，扣掉完全沒選的 1 種，剩 7 種。分母依序是三個單人組、三個雙人組和一個三人組。AB 與 BA 算同一組。</p></div>
+<div><h3>練習二　數不同的金鑰</h3><p>四組各 10 把，總計 40 把。一組中的 10 把各測一次，和對同一把測 10 次代表不同的證據。讀成功率時先看分母，還要看每組的選取方式。10/10 只描述這十個例子。</p></div>
+</div>
+<h3 class="gap2">同一份名單，為什麼有兩個總數？</h3>
+<p>試著區分「成對的關係數」和「被計入的個體數」。用同生日的同學來練習。每一個字母代表一個人，同一區塊裡的人生日相同。</p>
+<div class="box pad">
+<div class="row"><span class="chip">練習資料　生日分組</span><button class="flat" id="addPerson">再加一人到第一組</button></div>
+<div id="birthdayGroups" class="grouprows"></div>
+<div class="figures" id="birthdayStats" role="status"></div>
+<div id="birthdayWhy" class="note gap"></div>
+</div>
+<div class="gap">
+<details><summary>比例、百分比、百分點如何區分？</summary><div class="inner"><p>一千人中有 220 人通過，比例為 220 ÷ 1,000 = 0.22，寫成百分比是 22%。若下一班的比例為 24%，兩班相差 2 個百分點。相對第一班的增加幅度是 2 ÷ 22，約為 9.09%。</p><p>也可以把觀察比例和模型的期望比例放在一起。兩者相減時，注意單位是百分點。期望值描述同樣規則重複許多次時的平均情形，單次樣本可能落在它的上方或下方。</p></div></details>
+<details><summary>五種規模的資料可以當作五次獨立重複嗎？</summary><div class="inner">若從同一份名單依序取前 1,000、3,000、10,000、30,000、100,000 筆，前一批會包含在下一批裡。這種安排適合讓不同方法看見相同的資料。解讀結果時也要記得，各批資料有重疊。</div></details>
+<details><summary>配對比較能控制哪些差異？</summary><div class="inner">讓兩個程式讀取同一份名單，可以減少「剛好抽到不同輸入」的影響。比較前仍要檢查各方法拿到的資料、要回傳的東西、計時起訖點是否相同。例如找出一筆資料和掃過整份名單的時間，不能當作同一項作業的兩次測量。</div></details>
+</div>
+</section>
+<section class="lesson" id="safe">
+<div class="over"><span>07</span>OAEP 與防護</div>
+<h2>同一句話，密文會一樣嗎？</h2>
+<p class="intro">編碼實驗把公鑰、原文和次數固定，只改變加密前的編碼方式。原文是六個字元「000004」，開頭五個 0 都是內容的一部分。每種方式各測 20 次。</p>
+<figure class="box pad">
+<div class="row"><h3>編碼實驗的實測紀錄</h3><span class="chip">每格代表一次加密</span></div>
+<p class="note after">相同的字母表示相同密文。字母只是分組標記，沒有顯示密文本身。</p>
+<div class="row gap"><b>直接做教科書運算</b><span>1 種密文</span></div>
+<div id="plainTokens" class="tokens" aria-label="20 次只有一種密文"></div>
+<div class="row gap"><b>RSAES-OAEP</b><span>20 種密文</span></div>
+<div id="paddedTokens" class="tokens color" aria-label="20 次共有 20 種密文"></div>
+<figcaption class="gap">兩組各有 20 次正確解密。這裡分別計算「相異密文數」及「正確解密次數」。第一組雖然只有一種密文，也能每次都讀回原文。</figcaption>
+</figure>
+<div class="copy gap">
+<p>直接計算時，固定明文和公鑰，運算結果就固定。OAEP 在加密前先用新的隨機種子編碼。相同訊息經過兩次編碼，通常會形成不同的輸入。收件者用私鑰解密後再解碼，能得到同一份原文。</p>
+<p>這裡有兩種用途不同的亂數。產生金鑰時需要安全的亂數來源。使用已經產生的公鑰做 OAEP 加密，每一次編碼也需要新的亂數。兩項工作缺一不可。</p>
+</div>
+<div class="box pad">
+<div class="row"><h3>用你的瀏覽器做一次對照</h3><span class="chip">現場示範　另做兩次</span></div>
+<p class="after">用 Web Crypto 在本機產生一把臨時金鑰，把「000004」以 OAEP 加密兩次，再分別解密。畫面只顯示密文開頭的 8 個位元組，程式會比較完整密文。</p>
+<button class="btn gap" id="tryOAEP">加密兩次，再解密 <svg class="ic" aria-hidden="true"><use href="#right"/></svg></button>
+<div id="oaepOut" role="status"></div>
+<p class="note gap">這個按鈕需要瀏覽器支援本機 Web Crypto。示範結束後不保存金鑰，也不會改動編碼實驗的紀錄。</p>
+</div>
+<h3 class="gap2">把防護措施和它負責的工作配起來</h3>
+<dl class="rows gap">
+<div><dt>公鑰的身分</dt><dd>寄件前先確認公鑰確實屬於收件人。能用某把公鑰加密，並不能單憑這一步確認持有者的身分。</dd></div>
+<div><dt>產生金鑰</dt><dd>實務上由成熟的密碼函式庫使用安全亂數來產生金鑰，依標準檢查質數與參數。驗算程式裡產生模冪測試資料的固定種子，不能用於產生正式金鑰。</dd></div>
+<div><dt>公開指數 65537</dt><dd>這是 2<sup>16</sup> + 1，常見的公開指數。課堂例題用的是 3。指數控制的是模冪運算，隨機性則來自加密前的編碼步驟。</dd></div>
+<div><dt>SHA-256 與 MGF1</dt><dd>示範中的 OAEP 使用 SHA-256，雜湊輸出長度為 256 位元，也就是 32 位元組。MGF1 是用來產生遮罩的函數，名稱裡的 1 是編號。這兩個數字都沒有在量模數長度。</dd></div>
+</dl>
+<div class="gap"><details><summary>2048 位元的公鑰一次能加密 256 位元組的訊息嗎？</summary><div class="inner"><p>以這裡的 RSAES-OAEP 和 SHA-256 為例，RFC 8017 §7.1.1 規定訊息長度最多為 <var>k</var> − 2 × <var>hLen</var> − 2。<var>k</var> 是以位元組表示的模數長度，<var>hLen</var> 是雜湊輸出的位元組數。</p><p class="eq">256 − 2 × 32 − 2 = 190 個位元組</p><p>其中一部分空間留給編碼。日常傳送大檔案時，混合式加密會讓對稱式加密處理內容，另用公鑰機制保護用來加密的金鑰。</p></div></details></div>
+</section>
+<section id="check" class="lesson">
+<div class="over"><span>08</span>自我測驗　·　12 題</div>
+<h2>先猜答案，再看理由</h2>
+<p class="intro">每題答一次，立即核對原因。頁首的數字是已作答題數。作答完畢後，可以回看解說或只重做答錯的題目。</p>
+<div class="box pad" id="quiz">
+<div class="row"><span class="label" id="qIndex"></span><span class="note" id="score"></span></div>
+<div id="marks" class="after" aria-hidden="true"></div>
+<div id="qBody"><h3 class="question" id="qText" tabindex="-1"></h3><div class="options" id="answers" role="group" aria-labelledby="qText"></div><div role="status" id="why"></div>
+<div class="quizFoot"><button class="flat" id="prevQ">上一題</button><button class="btn" id="nextQ" disabled>下一題</button></div></div>
+<div id="review" hidden></div>
+</div>
+</section>
+<section class="lesson" id="notes">
+<div class="over"><span>09</span>整理自己的想法</div>
+<h2>合上講義，你能說清楚什麼？</h2>
+<p class="intro">挑一個你最想說明的例子。試著先寫可以直接核對的事實，再寫你的解釋。最後說明這份資料還沒回答什麼。這裡不提供預寫的心得。</p>
+<div class="prompts gap">
+<label for="fact">01　我看到了什麼？</label>
+<textarea id="fact" rows="3" placeholder="選一張圖或一個表，寫出它的單位、分母或測量範圍。"></textarea>
+<label for="reason">02　我原來怎麼想？哪個觀察讓我重新思考？</label>
+<textarea id="reason" rows="3" placeholder="用自己的話說明一個具體差異，並指出依據。"></textarea>
+<label for="limit">03　還有哪些事不能從這份資料知道？</label>
+<textarea id="limit" rows="3" placeholder="思考樣本是怎麼選的、哪些條件固定，以及哪些問題仍然開放。"></textarea>
+<div class="row"><button class="btn" id="getNotes" disabled><svg class="ic" aria-hidden="true"><use href="#write"/></svg>下載我的筆記 .txt</button><span class="note" role="status" id="saved">尚未輸入筆記</span></div>
+<p class="note after">筆記和測驗只留在這次開啟的頁面裡。離開或重新整理前，請下載想保留的筆記。頁面不會上傳文字或寫入報告。</p>
+</div>
+</section>
+<section id="sources" class="lesson">
+<div class="over">延伸閱讀</div><h2>回到原始資料</h2>
+<p>例題取自課堂講義，頁碼從 PDF 第 1 頁起算。第 07 節的兩組統計來自期末報告的編碼實驗紀錄。練習用的數值另行設計，與電腦實際執行時間無關。</p>
+<dl class="rows gap">
+<div><dt>課堂講義</dt><dd>第 1 章第 22–23 頁談最大公因數。第 3 章第 13–16 頁討論機率與生日問題。第 5 章第 16–22 頁是金鑰與模冪的例題，第 29–34 頁說明 RSA 的使用原則。</dd></div>
+<div><dt>金鑰與編碼</dt><dd><a href="https://www.rfc-editor.org/rfc/rfc8017.html#section-7.1.1" target="_blank" rel="noopener noreferrer">RFC 8017 §7.1.1</a> 說明 OAEP 編碼和訊息長度。<a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Br2.pdf#page=48" target="_blank" rel="noopener noreferrer">NIST SP 800-56B Rev. 2 §6.3、表 2</a> 列出金鑰產生要求及參數。</dd></div>
+<div><dt>計時與示範</dt><dd><a href="https://docs.python.org/3.14/library/time.html#time.process_time" target="_blank" rel="noopener noreferrer">Python 3.14 的 process_time</a> 說明 CPU 計時。<a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/generateKey" target="_blank" rel="noopener noreferrer">MDN 的金鑰產生範例</a>與<a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt" target="_blank" rel="noopener noreferrer">加密說明</a>是瀏覽器示範的參考資料。</dd></div>
+</dl>
+<p class="note gap">這是由 OpenAI Codex 協助製作的自主學習頁面。導讀可以離線使用，只有點開外部參考資料時才需要網路。</p>
+</section>
+<footer><span>密碼學　／　RSA 互動導讀</span><a href="#home">回到頁首 ↑</a></footer>
+</main></div></div>
+<dialog id="index" aria-labelledby="indexTitle"><div class="finder">
+<div class="head"><h2 id="indexTitle">查數字與名詞</h2><button aria-label="關閉查詢" data-close><svg class="ic" aria-hidden="true"><use href="#close"/></svg></button></div>
+<label class="label" for="query">輸入數字或關鍵字</label>
+<input id="query" type="search" autofocus autocomplete="off" placeholder="例如 253、21、模數、OAEP">
+<p class="note" id="hits" role="status"></p></div>
+<div id="results"></div></dialog>
+<dialog id="map" aria-labelledby="mapTitle"><div class="jumpwrap"><div class="head"><h2 id="mapTitle">學習目錄</h2><button data-close aria-label="關閉目錄"><svg class="ic" aria-hidden="true"><use href="#close"/></svg></button></div><nav class="toc" aria-label="行動版目錄" id="menuItems"></nav></div></dialog>
+<noscript>請啟用瀏覽器的 JavaScript 以使用例題、查詢與測驗。程式在這份檔案內執行。</noscript>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const all = selector => [...document.querySelectorAll(selector)];
+const fmt = n => new Intl.NumberFormat("zh-TW",{maximumSignificantDigits:12}).format(n);
+function node(tag,txt="",cls=""){
+  const el=document.createElement(tag);
+  el.textContent=txt;
+  if(cls)el.className=cls;
+  return el;
+}
+function choose(id,fn) {
+  const buttons=[...$(id).querySelectorAll("button")];
+  buttons.forEach((b,i)=>b.addEventListener("click",()=>{
+    for(const item of buttons)item.setAttribute("aria-pressed",String(b===item));
+    fn(b,i);
+  }));
+}
+// 課堂提供的兩個完整例題。只在這組已知金鑰上驗算。
+function roundTrip(m){
+  const raw=m**3, c=raw%253, read=Number(BigInt(c)**147n%253n);
+  $("original").textContent=m;
+  $("cipher").textContent=c;
+  $("decoded").textContent=read;
+  $("encEq").textContent=m+"³ mod 253 = "+c;
+  $("encNote").textContent=fmt(raw)+" 除以 253，商是 "+Math.floor(raw/253)+"，餘數是 "+c+"。";
+  $("decEq").replaceChildren(String(c),node("sup","147")," mod 253 = "+read);
+  $("roundTrip").textContent=m===26?"這兩次運算都用 253 作為除數。式子中的 mod 就是取餘數，例如 17 mod 5 = 2。":"11 和 253 有共同的因數 11，仍然能正確解密。明文可以是 0 到 252 的任何整數。第 02 課說明這個例子為何成立。";
+}
+choose("messageSwitch",b=>roundTrip(Number(b.textContent)));
+for(let i=0,r=119;i<8;i++,r=r*r%253){
+  const exp=2**i, active=Boolean(147&exp);
+  const cell=node("span","",active?"focus":"");
+  cell.append(node("small",String(exp)),node("b",String(r)));
+  cell.setAttribute("aria-label","指數 "+exp+"，餘數 "+r+(active?"，選用":""));
+  $("powers").append(cell);
+}
+const symbols={
+ p:["p　第一個質數","例題事先選定的 11。這裡 11 是組成金鑰的質數。在上一課的第二個訊息裡，11 另一次出現，是那次選用的明文。","p = 11"],
+ q:["q　另一個質數","例題選定的 23，和 11 不同。兩個質數的乘積決定模數，金鑰產生後要妥善保管這些私密資訊。","q = 23"],
+ n:["n　模數","兩個質數的乘積。這把金鑰可以處理 0 到 252 的整數。253 本身不在這個範圍內。","n = 11 × 23 = 253"],
+ phi:["φ(n)　歐拉函數","在 1 到 253 之間，和 253 互質的整數共有 220 個。由於兩個已知的質數相異，講義分別減去 1 再相乘。課堂採用這個值來選擇配對的指數，寄件人加密時不必知道它。","φ(n) = (11 − 1) × (23 − 1) = 220"],
+ e:["e　公開指數","課堂選了 3。因為 3 和 220 互質，才有對應的乘法反元素。加密時的 3 代表三次方，別讀成乘以 3。","26³ = 26 × 26 × 26 = 17,576"],
+ d:["d　私鑰指數","講義給的私鑰指數是 147。檢查它和公開指數相乘，除以 220 應餘 1。加密和解密本身則對 253 取餘數。","3 × 147 = 441 = 2 × 220 + 1"]
+};
+function showSymbol(b){
+  const [title,body,math]=symbols[b.dataset.key];
+  $("symbolInfo").replaceChildren(node("h3",title),node("p",body),node("div",math,"eq"));
+}
+choose("symbols",showSymbol);
+let value=26;
+const weights=[128,64,32,16,8,4,2,1];
+function updateBits(n){
+ value=n;
+ $("decimal").textContent=n;
+ for(const [i,btn] of [...$("binary").children].entries()){
+   const on=!!(n&weights[i]);
+   btn.lastChild.textContent=on?"1":"0";
+   btn.setAttribute("aria-pressed",String(on));
+ }
+ const add=weights.filter(w=>n&w);
+ $("bitSum").textContent=(add.length?add.join(" + "):"0")+" = "+n;
+ $("bitNote").textContent=n===0?"八格都是 0，整數值為 0。這個位元組依舊占 8 個位元。":"去掉左邊多餘的 0，二進位是 "+n.toString(2)+"，有效長度為 "+n.toString(2).length+" 位元。";
+}
+for(const w of weights){
+ const btn=node("button");
+ btn.setAttribute("aria-label","切換權重為 "+w+" 的位元");
+ btn.append(node("small",String(w)),node("span"));
+ btn.onclick=()=>updateBits(value^w);
+ $("binary").append(btn);
+}
+$("to26").onclick=()=>updateBits(26);
+$("toN").onclick=()=>updateBits(253);
+updateBits(26);
+function updateText(){
+ const s=$("sentence").value, data=new TextEncoder().encode(s);
+ let start=data.findIndex(x=>x!==0);
+ const size=start<0?0:(data.length-start-1)*8+data[start].toString(2).length;
+ $("byteCount").textContent=Array.from(s).length+" 個碼位　·　"+data.length+" 位元組 × 8 = "+data.length*8+" 位元";
+ $("charInfo").textContent=s?"把這些位元組依序視為一個非負整數，有效長度為 "+size+" 位元。這裡按 Unicode 碼位計數，一個看得見的字有時包含多個碼位。":"請輸入一段短文字，或按「還原原句」。";
+}
+$("sentence").oninput=updateText;
+$("restoreText").onclick=()=>{$("sentence").value=$("sentence").defaultValue;updateText()};
+updateText();
+
+// 圖表只切換刻度，數值保持相同。
+function graph(log){
+ const g=$("graphic");
+ g.replaceChildren();
+ const pos=v=>log?(Math.log10(v)+2)*25:v;
+ [0.1,1,10,100].forEach((v,i)=>{
+   const row=node("div","","graphrow"),track=node("div","","track"),fill=node("i");
+   fill.style.width=pos(v)+"%";track.append(fill);
+   row.append(node("span","ABCD"[i]),track,node("b",v+" 秒"));g.append(row);
+ });
+ const marks=node("div","","tickline");
+ for(const x of (log?[0.01,0.1,1,10,100]:[0,25,50,75,100])){const label=node("span",String(x));label.style.left=pos(x)+"%";marks.append(label)}
+ g.append(marks);
+ $("graphText").textContent=log?"對數軸從 0.01 秒開始。每往右一格都是原來的 10 倍。從 0.1 到 1 和從 10 到 100 都移動一格。0 沒有對數，這條軸也沒有零點。":"線性軸每往右一格都多 25 秒。最小兩筆貼近零點，因此要看右邊的標示。切到對數軸，看看同樣四個數字怎麼分布。";
+}
+choose("scaleSwitch",(_,i)=>graph(i===1));
+graph(false);
+function convert(){
+ const input=$("timeVal"),v=input.valueAsNumber, divisor=Number($("timeUnit").value);
+ $("timeReadout").textContent=(!Number.isFinite(v)||v<0||v>1e9)?"請輸入介於 0 和 10 億之間的數字。":
+   [1,1000,1e6,1e9].map((scale,i)=>fmt(v*scale/divisor)+" "+["秒","毫秒","微秒","奈秒"][i]).join(" ＝ ");
+}
+$("timeUnit").onchange=convert;$("timeVal").oninput=convert;
+$("restoreTime").onclick=()=>{$("timeVal").value="0.095";$("timeUnit").value="1000";convert()};
+convert();
+function stats(list){
+ return list.map(([k,v])=>{const block=node("div");block.append(node("small",k),node("b",v));return block});
+}
+function updateMean(){
+ const n=Number($("outlier").value),list=[9,10,11,14,n];
+ $("samples").replaceChildren(...list.map((n,i)=>node("span",n,i===2?"focus":"")));
+ $("lastVal").textContent=n+" 毫秒";
+ $("statout").replaceChildren(...stats([["平均值（總和 ÷ 5）",fmt((44+n)/5)+" ms"],["中位數（第 3 筆）","11 ms"]]));
+}
+$("outlier").oninput=updateMean;updateMean();
+let extra=false;
+function groups(){
+ const sets=extra?["ABCG","DE","F"]:["ABC","DE","F"];
+ $("birthdayGroups").replaceChildren(...sets.map(s=>{
+   const group=node("div"); for(const v of s)group.append(node("i",v));
+   group.setAttribute("aria-label","同一生日的組別 "+s);return group;
+ }));
+ const count=extra?7:6;
+ $("birthdayStats").replaceChildren(...stats([["同生日的配對",extra?"7 對":"4 對"],["有同伴的人數",(count-1)+" 人"],["占全班比例",((count-1)/count*100).toFixed(1)+"%"]]));
+ $("birthdayWhy").textContent=(extra?"第一組有 AB、AC、AG、BC、BG、CG 六對":"第一組有 AB、AC、BC 三對")+"，再加上第二組的 DE。F 只有自己。算人數時，同一個人只算一次，所以比例的分子是 "+(count-1)+"，分母是全班 "+count+" 人。";
+ $("addPerson").textContent=extra?"讓 G 離開，回到原例":"再加一人到第一組";
+}
+$("addPerson").onclick=()=>{extra=!extra;groups()};groups();
+for(let i=0;i<20;i++){
+ $("plainTokens").append(node("span","A"));
+ $("paddedTokens").append(node("span",String.fromCharCode(65+i)));
+}
+// 只做標準加解密的來回核對，金鑰不離開這次操作。
+$("tryOAEP").onclick=async()=>{
+ const out=$("oaepOut"),button=$("tryOAEP");
+ if(!window.crypto?.subtle){
+   out.textContent="此瀏覽器在目前環境未提供 Web Crypto。你仍可在上方查看編碼實驗的實測統計。";return;
+ }
+ button.disabled=true;
+ out.textContent="正在產生臨時金鑰與核對解密結果…";
+ try{
+   const api=window.crypto.subtle, algorithm={name:"RSA-OAEP"};
+   const keys=await api.generateKey({...algorithm,modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},false,["encrypt","decrypt"]);
+   const message="000004", data=new TextEncoder().encode(message);
+   const samples=[];
+   for(let i=0;i<2;i++){
+     const c=await api.encrypt(algorithm,keys.publicKey,data);
+     const plain=await api.decrypt(algorithm,keys.privateKey,c);
+     if(new TextDecoder().decode(plain)!==message)throw Error();
+     samples.push(new Uint8Array(c));
+   }
+   const equal=samples[0].every((b,i)=>b===samples[1][i]);
+   const prefix=buf=>Array.from(buf.slice(0,8),v=>v.toString(16).padStart(2,"0")).join(" ");
+   out.replaceChildren(node("b","本次兩份完整密文"+(equal?"相同":"不同")+"，解密都得到 000004。"));
+   samples.forEach((c,i)=>out.append(node("div","第 "+(i+1)+" 份　"+prefix(c)+" …","mono")));
+   out.append(node("div","每兩個十六進位數字代表一個位元組。兩份密文各有 "+samples[0].length+" 個位元組。","note"));
+   button.textContent="換一把臨時金鑰再試";
+ }catch{
+    out.textContent="瀏覽器未完成這次加解密。請重新嘗試，或參考上方的實測紀錄。";
+ }finally{button.disabled=false}
+};
+// 對照的是閱讀問題、測量對象與防護原則。
+const readings=[
+ ["01","只看最後的 26 就夠了嗎？","課堂例題　·　核對預期值","程式先核對 26 的密文是否為 119，再用題目給的私鑰檢查能否讀回 26。如果加密和解密兩邊都做了相同的錯誤轉換，兩次轉換後仍可能得到原文。把中途的密文和講義比對，就多了一個獨立的檢查點。","如果程式把明文原封不動地送回來，哪一個檢查會先發現問題？"],
+ ["02","如何找出算錯的那一步？","課堂例題　·　反覆平方表","把 119 連續平方，每一步都除以 253 取餘數。程式把八個餘數逐一和講義對照。若某一欄不同，就從前一欄重算那一次平方與取餘數。","試著只看 119 和 253，算出下一欄的 246。"],
+ ["03","為什麼要用兩筆不同的明文？","課堂例題　·　輸入的差別","26 與 253 互質，11 與 253 不互質。兩筆都能用同一組金鑰完成來回測試。第 02 節解釋了為什麼這兩個例子的推理有一點不同。","試著切換明文。哪些數字跟著改變？哪些仍屬於原本的金鑰？"],
+ ["04","2,000 組測試全部相符，代表什麼？","基本函式　·　和內建運算比對","每一組都讓自寫函式和 Python 的 pow 計算同一筆輸入。測試程式固定產生資料的亂數種子，方便再次檢查同一批數字。這個種子只用於測試輸入。","如果明天用相同設定再跑一次，會多出 2,000 組不同的測試嗎？"],
+ ["05","一串文字要怎麼比對？","文字測試　·　逐字核對原文","程式把指定的中文與英文字串轉成 UTF-8 位元組，再轉成整數。用已知金鑰加解密後，依相反次序轉回字串。驗算時要連空格、標點一起比較。","若把文字「000004」先讀成十進位整數再轉回文字，哪些資料會消失？"],
+ ["06","兩次執行的秒數不同，代表出錯了嗎？","計時　·　先看量測範圍","verify_rsa.py 使用 perf_counter 分別記錄金鑰產生、加密及解密經過的時間。每次執行都會重新產生金鑰，電腦也可能同時在處理其他工作。判斷驗算有沒有通過，應看程式核對的數值和原文。","程式的第一個時間以秒表示，接著兩個以毫秒表示。要怎麼換算成一致的單位？"],
+ ["07","解密成功幾次，等於看過幾種密文嗎？","編碼對照　·　分開計數","讀第 07 節時，先數有幾種不同的字母，再看有幾次正確讀回原文。按下示範按鈕會另外產生臨時金鑰，這次結果和先前的紀錄分開顯示。","若兩次密文不同，但都能解回同一句話，這兩個欄位應該怎麼填？"]
+];
+for(const [id,title,label,text,ask] of readings){
+ const part=node("details"),sum=node("summary"),hd=node("span",title),inner=node("div","","inner");
+ part.id="sec"+id;
+ hd.append(node("small",label));sum.append(node("span",id,"num"),hd);
+ inner.append(node("p",text),node("p",ask,"ask"));part.append(sum,inner);$("chapterList").append(part);
+}
+const dictionary=[
+ ["26 → 119 → 26","26 是原文。119 是加密後的餘數。最後一個 26 用來核對原訊息。","flow","m c 明文 密文 解密"],
+ ["11 → 66 → 11","另一個來回例題。第一個 11 是明文，這次的密文為 66。","flow",""],
+ ["253 · n","模數，決定取餘數的範圍。例題的公鑰和私鑰都用這個數。","keys","modulus 模數"],
+ ["11、23 · p、q","組成課堂金鑰的兩個相異質數，實務上都要保密。","keys","prime"],
+ ["220 · φ(n)","歐拉函數在 n = 253 的值。講義用它核對公開與私鑰指數的關係。","keys","phi totient"],
+ ["3 · e","課堂的公開指數，表示取三次方。和三位收件者的「三」用途不同。","keys","公鑰"],
+ ["147 · d","收件人使用的私鑰指數。講義拆成 128、16、2、1 四項做反覆平方。","flow","私鑰"],
+ ["441、2、1","兩個指數相乘得 441，以 220 相除的商是 2，餘數是 1。","keys","乘法反元素 互質"],
+ ["17,576、69、119","26 的三次方是 17,576，除以 253 的商和餘數分別是 69 與 119。","flow","mod 餘數"],
+ ["gcd、lcm","最大公因數與最小公倍數。分辨質因數和質數冪也有助於讀懂數學符號。","keys","質數冪"],
+ ["2,000、512、20","2,000 組 512 位元輸入用於比對模冪。20 輪是質數測試的設定。","keys","Miller Rabin"],
+ ["13、39、312","原句含標點有 13 個字元，在 UTF-8 占 39 個位元組，共 312 位元。","bits","明文 中文 byte"],
+ ["8、1、0","8 個位元等於一個位元組。每個位元可以是 0 或 1。","bits","byte bit 二進位"],
+ ["2048、256","2048 位元的模數可用 256 個位元組表示。這和檔案大小或可加密的原文容量不同。","bits","金鑰長度"],
+ ["3、7 · 組合","三人共有七種非空組合，可依選取一人、兩人、三人分組。","sample","收件者"],
+ ["8 欄 · 反覆平方表","按次序核對八個餘數，比只核對最後一欄更容易看出計算在哪一步出現差異。","sec02","驗算"],
+ ["pow · 程式比對","Python 內建模冪運算提供另一個比對結果。","sec04","驗證 正確性"],
+ ["perf_counter · 經過時間","程式用兩次讀值的差，分別測量產生金鑰、加密和解密。","sec06","執行時間 計時"],
+ ["1,000、3,000、10,000、30,000、100,000","若每次只取同一份名單的前幾筆，五份樣本的內容會部分重疊。","sample","樣本 規模"],
+ ["4 組 × 10 把 = 40 把","練習中的金鑰分成四組。10/10 是其中一組樣本內的次數比。","sample","成功率"],
+ ["21、11 · 中位數","21 筆排序後取第 11 筆。若分批計時，可先把每批換成每次平均，再找中位數。","sample","median repeats per_repeat"],
+ ["0.095 毫秒、95 微秒、95,000 奈秒","同一段時間的三種寫法。要先統一單位才能比較。","measure","ms ns μs 秒 median_cpu_ns"],
+ ["3,600 秒、60 分鐘、1 小時","練習中假設的時間上限。不能把逾時當作剛好完成。","measure","timeout 未測 cpu_seconds"],
+ ["對數刻度","相同距離代表相同倍率。本頁的例子每格相差十倍。","measure","尺度 log 刻度"],
+ ["65,537 · 公開指數","2 的 16 次方加 1。常用的 e，與 OAEP 負責不同工作。","safe","e 公鑰"],
+ ["20 次、2 次 · 兩組資料","過去的紀錄每組加密 20 次。瀏覽器示範另做 2 次，不會更動過去的紀錄。","sec07","實測 示範"],
+ ["000004、6、20、1","編碼實驗的六個字元，兩組各加密 20 次。相異密文數和正確解密次數分開算。","safe","編碼 OAEP"],
+ ["256、32、190 · OAEP","SHA-256 輸出 32 位元組。以本頁的 OAEP 參數，訊息上限為 190 位元組。","safe","MGF1 SHA256"],
+ ["09 · 學習筆記","第 09 節可以下載筆記。先記錄事實、解釋與尚未確定的問題。","notes","個人反思 AI"]
+];
+// 索引支援半形、全形、千分位與一般英文大小寫。
+const normal=s=>s.normalize("NFKC").toLowerCase().replace(/[,\s]/gu,"");
+const partNames={flow:"明文與密文",keys:"金鑰裡的數字",bits:"位元與文字",measure:"計時與座標軸",sample:"樣本與比例",safe:"OAEP 與防護",notes:"整理自己的想法"};
+function go(id){
+ const anchor=$(id);
+ if(anchor.tagName==="DETAILS")anchor.open=true;
+ const target=anchor.querySelector("h2,summary")||anchor;
+ if(target.tagName!=="SUMMARY")target.tabIndex=-1;
+ location.hash=id;
+ target.focus({preventScroll:true});
+ anchor.scrollIntoView({block:"start"});
+}
+function openEntry(key,id){
+ if(id==="flow"){
+   $("messageSwitch").children[key.startsWith("11 →")?1:0].click();
+   if(key.startsWith("147"))all("#flow details")[1].open=true;
+ }
+ if(id==="keys"){
+   const pick=[["253","n"],["11、","p"],["220","phi"],["3 ·","e"],["441","d"]].find(item=>key.startsWith(item[0]));
+   if(pick)document.querySelector('[data-key="'+pick[1]+'"]').click();
+   if(key.startsWith("gcd"))all("#keys details")[1].open=true;
+   if(key.startsWith("2,000"))all("#keys details")[2].open=true;
+ }
+ if(id==="safe"&&key.includes("190"))document.querySelector("#safe details").open=true;
+ if(id==="measure"&&key.startsWith("對數刻度"))all("#measure details")[0].open=true;
+ go(id);
+}
+function search(){
+ const q=normal($("query").value);
+ const list=dictionary.filter(([a,b,_,words])=>!q||normal(a+b+words).includes(q));
+ if(q)list.sort((a,b)=>Number(normal(b[0]).startsWith(q))-Number(normal(a[0]).startsWith(q)));
+ $("hits").textContent=list.length?"共 "+list.length+" 筆，點選一筆前往對應段落。":"查不到這個詞。試試「位元」、「中位數」或「OAEP」。";
+ const result=$("results");result.replaceChildren();
+ for(const [key,body,id] of list){
+   const link=node("a","","hit");link.href="#"+id;
+   link.append(node("b",key),node("small",(partNames[id]||"讀懂驗算結果")+" ↗"),node("span",body));
+   link.onclick=e=>{e.preventDefault();$("index").close();openEntry(key,id)};
+   result.append(link);
+ }
+ result.scrollTop=0;
+}
+$("lookup").onclick=()=>{$("query").value="";search();$("index").showModal();$("query").focus()};
+$("query").oninput=search;
+$("query").onkeydown=e=>{if(e.key==="Escape"&&!e.isComposing){e.preventDefault();$("index").close()}else if(e.key==="Enter"&&!e.isComposing){e.preventDefault();$("results").querySelector("a")?.click()}};
+document.addEventListener("keydown",e=>{
+ if(e.key==="/"&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.isComposing&&!e.target.matches("textarea,input,select")&&!document.querySelector("dialog[open]")){
+   e.preventDefault();$("lookup").click();
+ }
+});
+$("menuItems").innerHTML=$("toc").innerHTML+'<a href="#sources"><i>＋</i>資料來源</a>';
+$("jump").onclick=()=>$("map").showModal();
+for(const dialog of all("dialog")){
+ dialog.querySelector("[data-close]").onclick=()=>dialog.close();
+ dialog.addEventListener("click",e=>{
+   if(e.target!==dialog)return;
+   const r=dialog.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+ });
+}
+all("#menuItems a").forEach(a=>a.onclick=e=>{e.preventDefault();$("map").close();go(a.hash.slice(1))});
+const listSections=all(".lesson"),navItems=all(".toc a");
+let scrolling=false,sectionNow="";
+function nav(){
+ const top=scrollY, end=document.documentElement.scrollHeight-innerHeight;
+ $("progress").style.transform="scaleX("+Math.max(0,Math.min(1,top/Math.max(1,end)))+")";
+ let active=listSections[0].id;
+ for(const item of listSections)if(item.getBoundingClientRect().top<=138)active=item.id;
+ if(end-top<=2)active="sources";
+ if(active!==sectionNow){
+   navItems.forEach(a=>{if(a.hash==="#"+active)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current")});
+   sectionNow=active;
+ }
+ scrolling=false;
+}
+function schedule(){if(!scrolling){scrolling=true;requestAnimationFrame(nav)}}
+addEventListener("scroll",schedule,{passive:true});addEventListener("resize",schedule);
+document.addEventListener("toggle",schedule,true);
+function followHash(){
+ let id=location.hash.slice(1);
+ try{id=decodeURIComponent(id)}catch{return}
+ if(id&&$(id)?.tagName==="DETAILS")$(id).open=true;
+ schedule();
+}
+window.addEventListener("hashchange",followHash);
+const questions=[
+ ["在 26 → 119 → 26 的例題中，119 代表什麼？",["私鑰指數","用公鑰加密後的密文","模數的位元數"],1,"119 是 26³ 除以 253 的餘數。私鑰指數是 147，模數是 253。","flow"],
+ ["同一個例題裡，哪個數字用來核對兩個指數的乘積？",["220","253","119"],0,"3 × 147 = 441，除以 220 餘 1。253 則是加密和解密時使用的模數。","keys"],
+ ["哪一項資料可以作為這個例題的公鑰交給寄件人？",["私鑰指數 147","兩個質數 11 與 23","模數 253 與公開指數 3"],2,"公鑰由模數與公開指數組成。選對內容後仍要核實公鑰的持有者身分。","keys"],
+ ["用八格寫出 00011010，這個正整數有幾個有效位元？",["8 個","5 個","3 個"],1,"從第一個 1 開始讀，11010 共五位。這個值仍然可以放在占八位的欄位裡。","bits"],
+ ["原句占 39 個 UTF-8 位元組。換成位元是多少？",["312","39","2048"],0,"每個位元組含 8 個位元，所以 39 × 8 = 312。2048 是另一個量，描述模數的長度。","bits"],
+ ["三位收件者 A、B、C 一共能選出幾個不重複的兩人組合？",["2 組","6 組","3 組"],2,"AB、AC、BC 共三組。同一組交換書寫順序沒有新增成員。","sample"],
+ ["程序在 3,600 秒的 CPU 時間上限停止，紀錄為逾時。可以說什麼？",["它剛好花 3,600 秒完成","這次在上限內未完成","這筆沒有執行過"],1,"已知的是停止時還沒有結果。完整作業所需時間仍未知。","measure"],
+ ["同一輸入的 21 批平均時間由小排到大，中位數是第幾筆？",["第 10 筆","第 21 筆","第 11 筆"],2,"第 11 筆的前後各有 10 筆。重複測量同一輸入仍只用了一個輸入。","sample"],
+ ["在以 10 為底、每格十倍的對數軸上，從 0.1 秒到 10 秒跨了幾格？",["2 格","10 格","100 格"],0,"從 0.1 到 1 是第一格，從 1 到 10 是第二格。兩格對應 100 倍。","measure"],
+ ["一班六人，A、B、C 同生日，D、E 同生日，F 單獨一人。有幾個人和別人同生日？",["4 人","5 人","6 人"],1,"三人的生日組加上兩人的生日組，共五人。四是配對的總數。","sample"],
+ ["編碼實驗固定原文與公鑰。使用 OAEP 時，每次編碼會重新產生什麼？",["原文字串","公鑰指數","隨機種子"],2,"OAEP 會在每次編碼時產生新的隨機種子，同一份原文一般會對應不同密文。","safe"],
+ ["看見兩筆 CPU 時間，第一步怎麼做才知道是否適合直接比較？",["核對輸入、輸出、單位及起訖點","先把兩個數字相除","只確認是不是同一台電腦"],0,"同一台電腦也可能在做不同工作。除了單位，還要看測量範圍、給定資料、完成條件與重複方式。","road"]
+];
+let order=questions.map((_,i)=>i),step=0,answers=new Map();
+function tally(){
+ const total=answers.size, score=[...answers].filter(([i,v])=>questions[i][2]===v).length;
+ $("mark").textContent=total+"/"+questions.length;
+ $("quizLink").setAttribute("aria-label","自我測驗，已作答 "+total+" 題，共 "+questions.length+" 題");
+ document.documentElement.style.setProperty("--done",100*total/questions.length+"%");
+ $("score").textContent="答對 "+score+" 題";
+}
+function explain(i,choice){
+ const [,opts,correct,reasons,where]=questions[i], good=choice===correct;
+ for(const [k,button] of [...$("answers").children].entries()){
+    button.disabled=true;
+    if(k===correct)button.classList.add("correct");
+    if(k===choice&&!good)button.classList.add("wrong");
+ }
+ const jump=node("a","回到相關段落");jump.href="#"+where;
+ const letter=j=>"ABC"[j];
+ $("why").replaceChildren(node("b",good?"答對了，答案是 "+letter(correct)+"。":"你選了 "+letter(choice)+"，答案是 "+letter(correct)+"。"+opts[correct],good?"teal":"err"),node("p",reasons),jump);
+ $("nextQ").disabled=false;
+}
+function showQuestion(focus=false){
+ const i=order[step], [title,opts]=questions[i];
+ $("review").hidden=true;$("qBody").hidden=false;$("marks").hidden=false;
+ $("qIndex").textContent="第 "+(step+1)+" 題 ／ 共 "+order.length+" 題";
+ $("marks").replaceChildren(...order.map((n,j)=>node("i","",(j===step?"now ":"")+(answers.has(n)?(answers.get(n)===questions[n][2]?"won":"lost"):""))));
+ $("qText").textContent=title;$("answers").replaceChildren();$("why").replaceChildren();
+ opts.forEach((text,k)=>{
+   const b=node("button");b.append(node("span","ABC"[k]),document.createTextNode(text));
+   b.onclick=()=>{answers.set(i,k);explain(i,k);tally();$("marks").children[step].classList.add(k===questions[i][2]?"won":"lost");$("nextQ").focus({preventScroll:true})};
+   $("answers").append(b);
+ });
+ $("prevQ").disabled=step===0;$("nextQ").disabled=true;
+ $("nextQ").textContent=step+1===order.length?"看測驗結果":"下一題";
+ if(answers.has(i))explain(i,answers.get(i));
+ tally();
+ if(focus)$("qText").focus();
+}
+function endQuiz(){
+ const panel=$("review"),missed=questions.map((_,i)=>i).filter(i=>answers.get(i)!==questions[i][2]);
+ $("qBody").hidden=true;$("marks").hidden=true;$("qIndex").textContent="測驗結果";
+ const heading=node("h3",missed.length?"有 "+missed.length+" 題可以再練習":"12 題都答對了","gap");
+ heading.tabIndex=-1;panel.hidden=false;panel.replaceChildren(heading);
+ const links=node("div","","formline gap");
+ function start(ids){order=ids;step=0;for(const i of ids)answers.delete(i);showQuestion(true)}
+ if(missed.length){const retry=node("button","只重做錯題","btn");retry.onclick=()=>start(missed);links.append(retry)}
+ const restart=node("button","重新測驗","flat");restart.onclick=()=>start(questions.map((_,i)=>i));links.append(restart);
+ const back=node("a","整理我的想法","flat");back.href="#notes";links.append(back);
+ panel.append(links);
+ const review=node("div","","gap");
+ questions.forEach(([q,opts,ok,why],i)=>{
+   const item=node("details"),sum=node("summary",(missed.includes(i)?"再看看":"答對")+" · "+(i+1)+"　"+q);
+   const ins=node("div","","inner");ins.append(node("p","你的答案是「"+opts[answers.get(i)]+"」。"),node("p","正確答案是「"+opts[ok]+"」。"+why));
+   item.append(sum,ins);review.append(item);
+ });
+ panel.append(review);heading.focus();
+}
+$("prevQ").onclick=()=>{if(step){step--;showQuestion(true)}};
+$("nextQ").onclick=()=>{if(step+1===order.length)endQuiz();else{step++;showQuestion(true)}};
+showQuestion();
+const notes=all(".prompts textarea");
+function noteState(){
+ const n=notes.filter(t=>t.value.trim()).length;
+ $("saved").textContent=n?"已填寫 "+n+" / 3 欄，僅在本頁保留":"尚未輸入筆記";
+ $("getNotes").disabled=!n;
+}
+notes.forEach(t=>t.oninput=noteState);noteState();
+$("getNotes").onclick=()=>{
+ const content=notes.filter(t=>t.value.trim()).map(t=>t.labels[0].textContent+"\n"+t.value.trim()).join("\n\n");
+ const a=node("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+content+"\n"],{type:"text/plain;charset=utf-8"}));
+ a.download="RSA-我的閱讀筆記.txt";document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ $("saved").textContent="已要求下載，請在下載項目中確認檔案。";
+};
+followHash();
+</script>
+</body>
+</html>
